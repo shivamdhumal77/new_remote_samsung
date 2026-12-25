@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1115">
+  <meta name="theme-color" content="#000000">
   <title>TV Voice Remote</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
@@ -11,38 +11,119 @@
 </head>
 <body>
   <header>
-    <h1>TV Voice Remote</h1>
+    <h1>SamsungTV <span id="dot" title="Remote connection"></span></h1>
     <div>
       <button id="install" class="ghost" hidden>Install</button>
-      <button id="openSettings" class="ghost" aria-label="Settings">Settings</button>
+      <button id="openSettings" class="ghost" aria-label="Settings">&#8942;</button>
     </div>
   </header>
 
   <main>
-    <button id="mic" aria-label="Speak">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.500-3.500v-5a3.500 3.500 0 1 0-7 0v5A3.500 3.500 0 0 0 12 15Zm6-3.500a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.910V20H8.500a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.590a6 6 0 0 0 5-5.910Z"/></svg>
-    </button>
-    <p id="status" role="status">Tap the mic and speak</p>
-
-    <form id="searchForm">
-      <input id="query" type="search" placeholder="Or type here" aria-label="Search YouTube" enterkeyhint="search">
-      <button>Search</button>
-    </form>
-
-    <div class="apps">
-      <button data-app="youtube">YouTube</button>
-      <button data-app="netflix">Netflix</button>
-      <button data-app="prime">Prime Video</button>
+    <div class="top">
+      <button class="round power" data-key="KEY_POWER" aria-label="Power"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.5 6a8 8 0 1 0 9 0"/></svg></button>
+      <div class="quick">
+        <button class="app yt" data-app="youtube">YouTube</button>
+        <button class="app nf" data-app="netflix">Netflix</button>
+        <button class="app pv" data-app="prime">Prime</button>
+      </div>
+      <button class="round" data-key="KEY_MUTE" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4ZM16 9l5 6M21 9l-5 6"/></svg></button>
     </div>
 
-    <div class="controls">
-      <button data-control="pause">Pause</button>
-      <button data-control="resume">Play</button>
-      <button data-control="next">Next</button>
+    <div class="voice">
+      <button id="mic" aria-label="Speak"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.500-3.500v-5a3.500 3.500 0 1 0-7 0v5A3.500 3.500 0 0 0 12 15Zm6-3.500a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.910V20H8.500a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.590a6 6 0 0 0 5-5.910Z"/></svg></button>
+      <p id="status" role="status">Tap the mic and speak</p>
     </div>
 
-    <ul id="results"></ul>
+    <div class="nav">
+      <button class="big" data-key="KEY_MENU" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      <button class="big" data-key="KEY_HOME" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5"/></svg></button>
+      <button class="big" data-key="KEY_RETURN" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button>
+    </div>
+
+    <div class="mid">
+      <div class="rocker">
+        <button class="" data-key="KEY_CHUP" aria-label="Channel up" data-repeat><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <span>Ch.</span>
+        <button class="" data-key="KEY_CHDOWN" aria-label="Channel down" data-repeat><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <button class="tile" data-open="#keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h.1M12 10h.1M17 10h.1M8 14h8"/></svg><span>Keyboard</span></button>
+      <button class="tile" data-open="#more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>More</span></button>
+      <div class="rocker">
+        <button class="" data-key="KEY_VOLUP" aria-label="Volume up" data-repeat><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <span>Vol.</span>
+        <button class="" data-key="KEY_VOLDOWN" aria-label="Volume down" data-repeat><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      </div>
+    </div>
+
+    <div class="pad">
+    <button id="swipeToggle" class="ghost" aria-pressed="false">Swipe</button>
+    <div class="dpad">
+      <button class="up" data-key="KEY_UP" aria-label="Up" data-repeat>&#9650;</button>
+      <button class="left" data-key="KEY_LEFT" aria-label="Left" data-repeat>&#9664;</button>
+      <button class="ok" data-key="KEY_ENTER" aria-label="OK">OK</button>
+      <button class="right" data-key="KEY_RIGHT" aria-label="Right" data-repeat>&#9654;</button>
+      <button class="down" data-key="KEY_DOWN" aria-label="Down" data-repeat>&#9660;</button>
+    </div>
+    </div>
   </main>
+
+  <dialog id="keyboard" class="sheet">
+    <h2>Keyboard</h2>
+    <form id="searchForm">
+      <input id="query" type="search" placeholder="Type here" aria-label="Text" enterkeyhint="search" autocomplete="off" autofocus>
+      <button class="primary">Search YouTube</button>
+      <button type="button" id="typeTv" class="pill">Type on TV</button>
+    </form>
+    <div id="recent" class="chips"></div>
+    <button class="close" data-close>Close</button>
+  </dialog>
+
+  <dialog id="more" class="sheet">
+    <h2>More controls</h2>
+    <div class="grid">
+      <button class="pill" data-open="#numbers">123</button>
+      <button class="pill" data-app="youtube">YouTube</button>
+      <button class="pill" data-app="netflix">Netflix</button>
+      <button class="pill" data-app="prime">Prime Video</button>
+      <button class="pill" data-app="tvplus">Samsung TV Plus</button>
+      <button class="pill" data-app="disney">Disney+</button>
+      <button class="pill" data-key="KEY_PLAY" aria-label="Play">Play</button>
+      <button class="pill" data-key="KEY_PAUSE" aria-label="Pause">Pause</button>
+      <button class="pill" data-key="KEY_GUIDE" aria-label="Guide">Guide</button>
+      <button class="pill" data-key="KEY_SOURCE" aria-label="Input">Input</button>
+      <button class="pill" data-key="KEY_PMODE" aria-label="Picture mode">Picture mode</button>
+      <button class="pill" data-key="KEY_TOOLS" aria-label="Tools">Tools</button>
+      <button class="pill" data-key="KEY_INFO" aria-label="Info">Info</button>
+      <button class="pill" data-key="KEY_EXIT" aria-label="Exit">Exit</button>
+    </div>
+    <button class="close" data-close>Close</button>
+  </dialog>
+
+  <dialog id="numbers" class="sheet">
+    <h2>123</h2>
+    <div class="grid three"><button class="pill" data-key="KEY_1" aria-label="1">1</button><button class="pill" data-key="KEY_2" aria-label="2">2</button><button class="pill" data-key="KEY_3" aria-label="3">3</button><button class="pill" data-key="KEY_4" aria-label="4">4</button><button class="pill" data-key="KEY_5" aria-label="5">5</button><button class="pill" data-key="KEY_6" aria-label="6">6</button><button class="pill" data-key="KEY_7" aria-label="7">7</button><button class="pill" data-key="KEY_8" aria-label="8">8</button><button class="pill" data-key="KEY_9" aria-label="9">9</button><button class="pill" data-key="KEY_RETURN" aria-label="Back">Back</button><button class="pill" data-key="KEY_0" aria-label="0">0</button><button class="pill" data-key="KEY_ENTER" aria-label="OK">OK</button></div>
+    <button class="close" data-close>Close</button>
+  </dialog>
+
+  <dialog id="resultsSheet" class="sheet">
+    <h2>Tap to play on TV</h2>
+    <ul id="results"></ul>
+    <button class="close" data-close>Close</button>
+  </dialog>
+
+  <dialog id="connectHelp" class="sheet">
+    <h2>Connect the remote</h2>
+    <p>Needed once for the buttons. (Chrome may ask again after a week.)</p>
+    <ol>
+      <li>Tap <b>Open TV page</b> below.</li>
+      <li>Chrome warns about the connection: tap <b>Advanced</b>, then <b>Proceed</b>.</li>
+      <li>Come back here and press any button.</li>
+      <li>On the TV choose <b>Allow</b>.</li>
+    </ol>
+    <p><small>Also check the TV is on and the phone is on the same Wi-Fi.</small></p>
+    <a id="certLink" class="primary" target="_blank" rel="noopener">Open TV page</a>
+    <button class="close" data-close>Close</button>
+  </dialog>
 
   <dialog id="settings">
     <form method="dialog">

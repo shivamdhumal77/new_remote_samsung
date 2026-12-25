@@ -1,9 +1,12 @@
 import { parse } from './commands.js';
+import { createRemote } from './remote.js';
 
 const APPS = {
   youtube: { id: '111299001912', label: 'YouTube' },
   netflix: { id: '3201907018807', label: 'Netflix' },
   prime: { id: '3201910019365', label: 'Prime Video' },
+  tvplus: { id: 'org.tizen.tv-viewer', label: 'Samsung TV Plus' },
+  disney: { id: '3201901017640', label: 'Disney+' },
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -80,7 +83,22 @@ async function playOnTv(video) {
   }
 }
 
-async function control(action) {
+const VOICE_KEYS = {
+  pause: 'KEY_PAUSE', resume: 'KEY_PLAY', volumeUp: 'KEY_VOLUP', volumeDown: 'KEY_VOLDOWN',
+  mute: 'KEY_MUTE', home: 'KEY_HOME', back: 'KEY_RETURN',
+};
+
+async function pressMany(codes) {
+  for (const code of codes) {
+    if (!(await press(code))) return false;
+    await wait(150);
+  }
+  return true;
+}
+
+async function control(action, times = 1) {
+  if (VOICE_KEYS[action] && (await pressMany(Array(times).fill(VOICE_KEYS[action])))) return;
+  if (!['pause', 'resume', 'next'].includes(action)) return;
   try {
     const result = await youtube(action);
     if (result === 'ok') say({ pause: 'Paused', resume: 'Playing', next: 'Next video' }[action]);
@@ -90,8 +108,68 @@ async function control(action) {
   }
 }
 
+// ---- Remote keys and typing ----
+const remote = createRemote({
+  getIp: () => store.get('tvip'),
+  getToken: () => store.get('token'),
+  setToken: (token) => store.set('token', token),
+  isAllowed: () => store.get('allowed') === '1',
+  setAllowed: (yes) => store.set('allowed', yes ? '1' : ''),
+  onState: (on) => $('#dot').classList.toggle('on', on),
+});
+
+function remoteProblem(err) {
+  if (err.message === 'no-ip') return openSettings('Add your TV IP address first.');
+  if (err.message === 'denied') return say('The TV refused. On the TV allow "TV Voice Remote" in Device Connection Manager.');
+  $('#certLink').href = `https://${store.get('tvip')}:8002/api/v2/`;
+  open$('#connectHelp');
+}
+
+async function press(code) {
+  try {
+    await remote.key(code);
+    return true;
+  } catch (err) {
+    remoteProblem(err);
+    return false;
+  }
+}
+
+async function typeOnTv(text) {
+  try {
+    await remote.type(text);
+    say('Typed on the TV. It only appears if a TV text box is open.');
+    $('#keyboard').close();
+  } catch (err) {
+    $('#keyboard').close();
+    remoteProblem(err);
+  }
+}
+
+function open$(sel) {
+  const dialog = $(sel);
+  if (!dialog.open) dialog.showModal();
+}
+
 // ---- Search ----
 let latestSearch = 0;
+
+function recentSearches() {
+  try { return JSON.parse(store.get('recent', '[]')); } catch { return []; }
+}
+
+function showRecent() {
+  $('#recent').replaceChildren(...recentSearches().map((query) => {
+    const chip = Object.assign(document.createElement('button'), { type: 'button', textContent: query });
+    chip.addEventListener('click', () => { $('#keyboard').close(); runSearch(query); });
+    return chip;
+  }));
+}
+
+function remember(query) {
+  store.set('recent', JSON.stringify([query, ...recentSearches().filter((q) => q !== query)].slice(0, 6)));
+  showRecent();
+}
 
 function render(results) {
   $('#results').replaceChildren(...results.map((video) => {
@@ -113,12 +191,14 @@ function render(results) {
 
 async function runSearch(query, autoplay = false) {
   const mine = ++latestSearch;
+  remember(query);
   $('#query').value = query;
   say(`Searching "${query}"…`);
   try {
     const { results } = await api(`/api/search?q=${encodeURIComponent(query)}`);
     if (mine !== latestSearch) return;
     render(results);
+    if (results.length && !autoplay) open$('#resultsSheet');
     if (!results.length) return say(`Nothing found for "${query}"`);
     if (autoplay) return playOnTv(results[0]);
     say('Tap a video to play it on the TV');
@@ -130,7 +210,8 @@ async function runSearch(query, autoplay = false) {
 async function handle(said) {
   const cmd = parse(said);
   if (cmd.type === 'open') return launchApp(cmd.app);
-  if (cmd.type === 'control') return control(cmd.action);
+  if (cmd.type === 'control') return control(cmd.action, cmd.times);
+  if (cmd.type === 'channel') return pressMany([...[...cmd.number].map((n) => `KEY_${n}`), 'KEY_ENTER']);
   if (cmd.type === 'search') return runSearch(cmd.query, cmd.autoplay);
   if (cmd.type === 'appSearch' && (await launchApp(cmd.app))) {
     say(`Opened ${APPS[cmd.app].label}. It does not allow searching from outside, so search there with your remote.`);
@@ -204,10 +285,81 @@ $('#mic').addEventListener('click', toggleMic);
 $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const query = $('#query').value.trim();
-  if (query) runSearch(query);
+  if (!query) return;
+  $('#keyboard').close();
+  runSearch(query);
 });
-document.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', () => launchApp(b.dataset.app)));
-document.querySelectorAll('[data-control]').forEach((b) => b.addEventListener('click', () => control(b.dataset.control)));
+$('#typeTv').addEventListener('click', () => {
+  const text = $('#query').value;
+  if (text) typeOnTv(text);
+});
+document.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', () => {
+  $('#more').close();
+  launchApp(b.dataset.app);
+}));
+document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
+  $('#more').close();
+  open$(b.dataset.open);
+}));
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+// Remote keys. Holding volume, channel or an arrow repeats it.
+document.querySelectorAll('[data-key]').forEach((button) => {
+  let timer;
+  let repeated = false;
+  const stop = () => { clearTimeout(timer); clearInterval(timer); };
+  button.addEventListener('pointerdown', () => {
+    repeated = false;
+    if (!button.hasAttribute('data-repeat')) return;
+    timer = setTimeout(() => {
+      repeated = true;
+      timer = setInterval(() => press(button.dataset.key), 180);
+    }, 450);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => button.addEventListener(type, stop));
+  button.addEventListener('contextmenu', (e) => e.preventDefault());
+  button.addEventListener('click', () => {
+    navigator.vibrate?.(15);
+    if (!repeated) press(button.dataset.key);
+  });
+});
+
+// ---- Swipe pad: slide to move, tap for OK ----
+const dpad = $('.dpad');
+let swipe = store.get('swipe') === '1';
+let origin = null;
+
+function showSwipe() {
+  dpad.classList.toggle('swipe', swipe);
+  $('#swipeToggle').setAttribute('aria-pressed', String(swipe));
+}
+$('#swipeToggle').addEventListener('click', () => {
+  swipe = !swipe;
+  store.set('swipe', swipe ? '1' : '');
+  showSwipe();
+});
+dpad.addEventListener('pointerdown', (e) => {
+  if (!swipe) return;
+  dpad.setPointerCapture(e.pointerId);
+  origin = { x: e.clientX, y: e.clientY, moved: false };
+});
+dpad.addEventListener('pointermove', (e) => {
+  if (!swipe || !origin) return;
+  const dx = e.clientX - origin.x;
+  const dy = e.clientY - origin.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+  const code = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT') : dy > 0 ? 'KEY_DOWN' : 'KEY_UP';
+  origin = { x: e.clientX, y: e.clientY, moved: true };
+  navigator.vibrate?.(10);
+  press(code);
+});
+dpad.addEventListener('pointerup', () => {
+  if (swipe && origin && !origin.moved) { navigator.vibrate?.(20); press('KEY_ENTER'); }
+  origin = null;
+});
+dpad.addEventListener('pointercancel', () => { origin = null; });
+showSwipe();
+showRecent();
 
 // ---- Install as an app ----
 let installPrompt;
@@ -222,3 +374,6 @@ $('#install').addEventListener('click', async () => {
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 if (!store.get('tvip') && !store.get('screenId')) openSettings();
+else if (store.get('allowed') === '1') remote.connect().catch(() => {});
+// Long-press the app icon → "Voice search" opens straight into listening.
+if (new URLSearchParams(location.search).has('voice') && store.get('tvip')) toggleMic();

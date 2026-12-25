@@ -11,13 +11,32 @@ const CONTROLS = {
   pause: /^(?:pause|stop|pause video|stop video|ruko|roko|रुको|रोको|थांबा|थांब)$/,
   resume: /^(?:play|resume|continue|chalu|play video|चलाओ|चालू)$/,
   next: /^(?:next|next video|skip|अगला|पुढचा)$/,
+  volumeUp: /^(?:volume up|increase volume|louder|volume badhao|आवाज़? बढ़ाओ|आवाज वाढवा)$/,
+  volumeDown: /^(?:volume down|decrease volume|lower volume|volume kam karo|आवाज़? कम करो|आवाज कमी करा)$/,
+  mute: /^(?:mute|unmute|म्यूट)$/,
+  home: /^(?:home|go home|home screen)$/,
+  back: /^(?:back|go back|वापस|मागे)$/,
 };
+
+const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const COUNT = new RegExp(`^(.+?) (?:by )?(\\d{1,2}|${Object.keys(WORDS).join('|')})(?: times| steps)?$`);
 
 export function parse(said) {
   const text = String(said).toLowerCase().replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!text) return { type: 'none' };
 
   for (const [action, re] of Object.entries(CONTROLS)) if (re.test(text)) return { type: 'control', action };
+
+  // "volume up 5"
+  const counted = COUNT.exec(text);
+  if (counted) {
+    const times = Math.min(Number(counted[2]) || WORDS[counted[2]], 30);
+    for (const action of ['volumeUp', 'volumeDown']) {
+      if (times && CONTROLS[action].test(counted[1])) return { type: 'control', action, times };
+    }
+  }
+  const channel = /^(?:go to )?(?:channel|चैनल|चॅनल)(?: number)? (\d{1,4})$/.exec(text);
+  if (channel) return { type: 'channel', number: channel[1] };
 
   for (const [app, name] of Object.entries(APPS)) {
     const bare = new RegExp(`^(?:${OPEN_BEFORE} )?${name}(?: ${OPEN_AFTER})?$`);

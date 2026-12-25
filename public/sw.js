@@ -1,6 +1,6 @@
 // Network first, so new deploys show up at once; the cache only covers being offline.
-const CACHE = 'tvr-v1';
-const SHELL = ['/', '/app.js', '/commands.js', '/styles.css', '/manifest.webmanifest', '/icon-192.png'];
+const CACHE = 'tvr-v4';
+const SHELL = ['/', '/app.js', '/commands.js', '/remote.js', '/styles.css', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
@@ -23,6 +23,6 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(e.request)),
+      .catch(() => caches.match(e.request, { ignoreSearch: true })),
   );
 });

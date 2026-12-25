@@ -17,6 +17,11 @@ Speak on your phone, play on a Samsung (Tizen) TV. Installable web app (PWA).
 - "cricket highlights": shows results, tap one
 - "open Netflix" / "YouTube kholo"
 - "pause", "play", "next"
+- "volume up 5", "mute", "home", "back", "channel 105"
+
+## Remote
+Buttons and typing go over Wi-Fi to the TV. First time: Open TV page -> Advanced -> Proceed, then Allow on the TV.
+Tap "Swipe" to use the round pad as a touchpad. Long-press the app icon for "Voice search".
 
 ## Limits
 - Netflix and Prime Video can be opened, not searched.
