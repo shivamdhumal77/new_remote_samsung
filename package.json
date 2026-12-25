@@ -1,0 +1,10 @@
+{
+  "name": "tv-voice-remote",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node dev.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
